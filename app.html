@@ -68,7 +68,7 @@ const I18N_PAIRS = [
 ['Số lượng team phải là 2, 4, 8, 16, 32... (lũy thừa của 2) để chia bảng đấu loại trực tiếp đều nhau!','The number of teams must be 2, 4, 8, 16, 32... (a power of 2) to split the knockout bracket evenly!'],
 ['Tài khoản này chỉ có quyền ghi nhận trận đấu, không thể sửa thành viên, thu chi, hay cài đặt khác.','This account can only record matches; it cannot edit members, finances or other settings.'],
 ['Tên đăng nhập chứa ký tự không hợp lệ. Chỉ dùng chữ thường, số và dấu gạch dưới (VD: huynguyen).','Username contains invalid characters. Use only lowercase letters, digits and underscores (e.g. huynguyen).'],
-['📊 Chia bảng — vòng bảng tính điểm, sau đó Bán kết (Nhất A - Nhì B, Nhất B - Nhì A) và Chung kết','📊 Groups — group stage by points, then Semi-finals (A1 vs B2, B1 vs A2) and the Final'],
+['📊 Chia bảng — vòng bảng tính điểm, sau đó Bán kết (Hạng 1 - Hạng 4, Hạng 2 - Hạng 3) và Chung kết','📊 Groups — group stage by points, then Semi-finals (1st vs 4th, 2nd vs 3rd) and the Final'],
 ['Quét mã QR bằng ứng dụng Zalo để liên hệ trực tiếp với quản trị viên hệ thống 11Points.me.','Scan the QR code with the Zalo app to contact the 11Points.me system administrator directly.'],
 ['Báo lỗi, đề xuất tính năng mới, hoặc chia sẻ bất kỳ điều gì bạn muốn hệ thống cải thiện.','Report bugs, suggest new features, or share anything you want the system to improve.'],
 ['Tài khoản của bạn đã bị tạm ngưng. Liên hệ quản trị viên CLB để biết thêm chi tiết.','Your account has been suspended. Contact the club administrator for details.'],
@@ -80,7 +80,7 @@ const I18N_PAIRS = [
 ['🔒 Chỉ tài khoản Admin hoặc Ghi trận mới được tải ảnh/video lên và xóa khỏi album.','🔒 Only Admin or Scorer accounts can upload photos/videos and delete them from the album.'],
 ['Hai team bằng số trận thắng và tổng điểm — chọn thể thức đánh và người ra sân:','The two teams are level on matches won and total points — choose the format and the players:'],
 ['Nếu không chọn ảnh, thành viên sẽ hiển thị avatar chữ cái đầu như mặc định.','If no photo is chosen, the member shows an initials avatar by default.'],
-['Mỗi team gồm 2 người. Nhất bảng A gặp Nhì bảng B và ngược lại ở bán kết.','Each team has 2 players. Group A winner meets Group B runner-up and vice versa in the semi-finals.'],
+['Mỗi team gồm 2 người. 2 đội đứng đầu mỗi bảng vào bán kết: hạng 1 gặp hạng 4, hạng 2 gặp hạng 3.','Each team has 2 players. The top 2 of each group reach the semi-finals: 1st vs 4th, 2nd vs 3rd.'],
 ['vẫn đang diễn ra. Vui lòng kết thúc giải đó trước khi tạo giải mới.','is still in progress. Please finish that tournament before creating a new one.'],
 ['(cặp đấu giữa 2 team) gồm nhiều trận nhỏ (đôi + đơn) theo cấu hình','(a tie between 2 teams) consists of several small matches (doubles + singles) per the configuration'],
 ['Vòng đầu tiên. Các vòng sau, đội thắng sẽ đi tiếp theo nhánh đấu.','First round. In later rounds, winners advance along the bracket.'],
@@ -189,8 +189,8 @@ const I18N_PAIRS = [
 ['✅ Đã tạo tài khoản Ghi trận:','✅ Scorer account created:'],
 ['Tên đăng nhập không tồn tại.','Username does not exist.'],
 ['vị trí chưa chọn người chơi.','positions without a player selected.'],
-['Bán kết 2 (Nhất B vs Nhì A)','Semi-final 2 (B1 vs A2)'],
-['Bán kết 1 (Nhất A vs Nhì B)','Semi-final 1 (A1 vs B2)'],
+['Bán kết 2 (Hạng 2 vs Hạng 3)','Semi-final 2 (2nd vs 3rd)'],['Bán kết 2 (Nhất B vs Nhì A)','Semi-final 2 (B1 vs A2)'],
+['Bán kết 1 (Hạng 1 vs Hạng 4)','Semi-final 1 (1st vs 4th)'],['Bán kết 1 (Nhất A vs Nhì B)','Semi-final 1 (A1 vs B2)'],
 ['❌ Không tìm thấy tài khoản.','❌ Account not found.'],
 ['· bằng nhau → xét tổng điểm','· level → compare total points'],
 ['🤝 Lịch sử đối đầu 2 cặp này','🤝 Head-to-head history of these 2 pairs'],
@@ -5523,13 +5523,14 @@ function advanceGroupsPhase(t){
     const standA = computeGroupStandings(t,0);
     const standB = computeGroupStandings(t,1);
     if(standA.length<2||standB.length<2) return;
+    // 4 đội vào bán kết xếp hạng chung: thắng nhiều hơn → hiệu số → tổng điểm; hạng 1 gặp hạng 4, hạng 2 gặp hạng 3
+    const q=[standA[0],standA[1],standB[0],standB[1]].map((x,i)=>({x,pos:i%2}));
+    q.sort((a,b)=>b.x.w-a.x.w || (b.x.pf-b.x.pa)-(a.x.pf-a.x.pa) || b.x.pf-a.x.pf || a.pos-b.pos || a.x.idx-b.x.idx);
+    const r=q.map(o=>o.x.idx);
+    const mk=(id,label,a,b)=>({ id, label, teamA:a, teamB:b, pairA:t.teams[a].members, pairB:t.teams[b].members, scoreA:null, scoreB:null, done:false, winnerIdx:null });
     t.semis = [
-      { id:1, label:'Bán kết 1 (Nhất A vs Nhì B)', teamA:standA[0].idx, teamB:standB[1].idx,
-        pairA:t.teams[standA[0].idx].members, pairB:t.teams[standB[1].idx].members,
-        scoreA:null, scoreB:null, done:false, winnerIdx:null },
-      { id:2, label:'Bán kết 2 (Nhất B vs Nhì A)', teamA:standB[0].idx, teamB:standA[1].idx,
-        pairA:t.teams[standB[0].idx].members, pairB:t.teams[standA[1].idx].members,
-        scoreA:null, scoreB:null, done:false, winnerIdx:null },
+      mk(1,'Bán kết 1 (Hạng 1 vs Hạng 4)',r[0],r[3]),
+      mk(2,'Bán kết 2 (Hạng 2 vs Hạng 3)',r[1],r[2]),
     ];
     t.phase='semis';
     notify('⚔️ Vòng bảng hoàn tất! Đã có lịch bán kết.');
@@ -6485,7 +6486,7 @@ function renderTournamentInlineGroups(t){
   ) : '';
 
   el.innerHTML='<div style="padding:.85rem 1rem;border-top:1px solid var(--border)">'
-    +'<div style="font-size:.68rem;color:var(--muted);margin-bottom:.7rem">📊 Chia bảng — vòng bảng tính điểm, sau đó Bán kết (Nhất A - Nhì B, Nhất B - Nhì A) và Chung kết</div>'
+    +'<div style="font-size:.68rem;color:var(--muted);margin-bottom:.7rem">📊 Chia bảng — vòng bảng tính điểm, sau đó Bán kết (Hạng 1 - Hạng 4, Hạng 2 - Hạng 3) và Chung kết</div>'
     +groupsHtml
     +bracketHtml
     +'</div>';
@@ -7900,7 +7901,7 @@ init();
         <option value="19">19 team/bảng (38 team tổng)</option>
         <option value="20">20 team/bảng (40 team tổng)</option>
       </select>
-      <div style="font-size:.7rem;color:var(--muted);margin-top:.4rem">Mỗi team gồm 2 người. Nhất bảng A gặp Nhì bảng B và ngược lại ở bán kết.</div>
+      <div style="font-size:.7rem;color:var(--muted);margin-top:.4rem">Mỗi team gồm 2 người. 2 đội đứng đầu mỗi bảng vào bán kết: hạng 1 gặp hạng 4, hạng 2 gặp hạng 3.</div>
     </div>
 
     <div class="fgroup" id="tFormatGroup" style="display:none">
