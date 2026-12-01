@@ -1353,6 +1353,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .hero-banner-overlay{
   display:none;
 }
+body[data-page]:not([data-page="ranking"]) .hero-banner{display:none!important}
 @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 /* TOURNAMENT ACCORDION */
 .match-type-btn{background:rgba(255,255,255,.05);color:var(--muted);border:1px solid var(--border)}
@@ -2299,6 +2300,7 @@ function showPage(id){
   const pageEl=document.getElementById('page-'+id);
   if(!pageEl) return;
   pageEl.classList.add('active');
+  document.body.setAttribute('data-page', id); // banner CLB chỉ hiện ở trang Tổng quan (CSS)
   if(id!=='profile' && id!=='album') sessionStorage.setItem('sp_page', id);
   const map={ranking:'tổng',matches:'lịch',pairing:'ghép',players:'thành',finance:'thu',tournament:'giải',settings:'cài',profile:''};
   if(map[id])document.querySelectorAll('.tab-btn').forEach(b=>{if(b.textContent.toLowerCase().includes(map[id]))b.classList.add('active')});
